@@ -14,6 +14,7 @@ fmt:
 	@go fmt ./...
 	@goimports -l -w .
 	@templ fmt .
+	@find . -name '*.sql' -exec pg_format -i {} +
 
 update-deps:
 	@curl -sL https://github.com/dobicinaitis/tailwind-cli-extra/releases/latest/download/tailwindcss-extra-linux-x64 -o bin/tailwindcss-extra-linux-x64
@@ -28,5 +29,4 @@ update-deps:
 
 vuln-check:
 	@govulncheck -tags=prod -show verbose ./...
-
 

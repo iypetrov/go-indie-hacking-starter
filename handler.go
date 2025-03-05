@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"net/http"
 
 	"github.com/go-playground/form"
@@ -12,7 +13,7 @@ import (
 	"github.com/iypetrov/go-indie-hacking-starter/database"
 	"github.com/iypetrov/go-indie-hacking-starter/templates/components"
 	"github.com/iypetrov/go-indie-hacking-starter/templates/views"
-	"github.com/mattn/go-sqlite3"
+	"github.com/lib/pq"
 )
 
 //go:embed static
@@ -86,8 +87,10 @@ func (hnd *Handler) AddEmailToMailingList(ctx context.Context, logger Logger, w 
 		},
 	)
 	if err != nil {
-		if sqlErr, ok := err.(sqlite3.Error); ok {
-			if sqlErr.Code == sqlite3.ErrConstraint {
+		var pgErr *pq.Error
+		ok := errors.As(err, &pgErr)
+		if ok {
+			if pgErr.Code == "23505" {
 				AddToast(w, WarningStatusBadRequest(WarnEmailAlreadyExists))
 				return Render(w, r, components.PublicMailingListForm(components.PublicMailingListFormInput{}))
 			}

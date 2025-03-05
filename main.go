@@ -12,7 +12,7 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/godruoyi/go-snowflake"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/lib/pq"
 	"github.com/pressly/goose/v3"
 
 	"github.com/iypetrov/go-indie-hacking-starter/database"
@@ -26,15 +26,23 @@ func main() {
 	cfg := NewConfig()
 
 	snowflake.SetMachineID(1)
-
-	db, err := sql.Open("sqlite3", fmt.Sprintf("./data/%s", cfg.Database.File))
+	dbUrl := fmt.Sprintf(
+		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
+		cfg.Database.Username,
+		cfg.Database.Password,
+		cfg.Database.Host,
+		cfg.Database.Port,
+		cfg.Database.Name,
+		cfg.Database.SSL,
+	)
+	db, err := sql.Open("postgres", dbUrl)
 	if err != nil {
 		panic(err)
 	}
 	defer db.Close()
 	queries := database.New(db)
 
-	if err := goose.SetDialect("sqlite3"); err != nil {
+	if err := goose.SetDialect("postgres"); err != nil {
 		logger.Error("failed to set dialect: %s", err.Error())
 	}
 	if err := goose.Up(db, "sql/migrations"); err != nil {
